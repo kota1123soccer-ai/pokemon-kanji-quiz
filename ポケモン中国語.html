@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>漢字ポケモン当てクイズ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Serif+SC:wght@700;900&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 遊び心のあるクイズ番組，でも漢字そのものが主役
+IDEA: 中華街の朱色の看板・印章に書かれた名前を読み解く
+PICTURE: 中央に大きな朱色の看板カード，金縁と墨文字
+COLOUR and TYPE: 朱 #c8281e が地，金 #f2c14e が縁，墨 #1b1412．漢字は Noto Serif，UI は M PLUS Rounded
+LAYOUT: 上に小さなタイトルと設定，看板，その下に回答欄，スマホでは縦一列
+*/
+:root{color-scheme:light dark;--bg:light-dark(#fbf4e8,#140d0b);--ink:light-dark(#1b1412,#f6eadb);--red:#c8281e;--red2:light-dark(#a51d15,#e0453a);--gold:#f2c14e;--card:light-dark(#fff,#221815);--line:light-dark(#e6d6bf,#3a2a24);--mute:light-dark(#6f5b4e,#b9a594);--ok:light-dark(#1f7a46,#5fd08f);--ng:light-dark(#b3261e,#ff7a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 48px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:14px}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.1;margin:0;font-weight:800;text-wrap:balance}
+h1 span{color:var(--red2)}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;padding:0 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+select{font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:999px;padding:0 12px;min-height:44px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.status{display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:var(--mute);margin-bottom:8px}
+.prog{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:16px}.prog i{display:block;height:100%;background:var(--red);width:0;transition:width .3s}
+.sign{position:relative;background:var(--red);border-radius:18px;padding:12px;box-shadow:0 14px 0 -6px light-dark(#7d140e,#000),0 18px 40px -10px #0006}
+.sign .in{border:3px solid var(--gold);border-radius:10px;min-height:min(42vh,300px);display:grid;place-items:center;padding:28px 12px 22px;background:radial-gradient(120% 90% at 50% 0%,#e0453a 0,var(--red) 60%,#a51d15 100%);position:relative}
+.sign .in::before,.sign .in::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:var(--gold);top:10px;box-shadow:0 0 0 3px #0002 inset}
+.sign .in::before{left:10px}.sign .in::after{right:10px}
+.kanji{font-family:"Noto Serif TC","Noto Serif SC",serif;font-weight:900;color:#fff7e6;line-height:1.05;text-align:center;letter-spacing:.06em;text-shadow:0 3px 0 #7d140e,0 0 18px #ffcf6b55;word-break:keep-all;overflow-wrap:anywhere}
+.kanji.sc{font-family:"Noto Serif SC","Noto Serif TC",serif}
+.tag{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);background:var(--gold);color:#3b1d05;font-weight:800;font-size:13px;padding:2px 14px;border-radius:999px;white-space:nowrap}
+.hint{min-height:24px;text-align:center;color:var(--mute);font-size:15px;margin:24px 0 10px}
+.hint b{color:var(--ink)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choices button,.btn{font:inherit;font-weight:800;font-size:17px;min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:8px 12px;transition:transform .1s}
+.choices button:hover:not(:disabled){border-color:var(--red2)}
+.choices button:active{transform:scale(.98)}
+.choices button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.choices button.ng{background:var(--ng);border-color:var(--ng);color:#fff}
+.choices button:disabled{cursor:default}
+form.typed{display:flex;gap:8px}
+form.typed input{flex:1;font:inherit;font-size:18px;font-weight:700;min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.row .btn{font-size:15px;min-height:46px}
+.fb{text-align:center;font-weight:800;font-size:18px;min-height:30px;margin-top:14px}
+.fb.ok{color:var(--ok)}.fb.ng{color:var(--ng)}
+.result{text-align:center}
+.big{font-size:clamp(48px,14vw,84px);font-weight:800;line-height:1;margin:6px 0;color:var(--red2)}
+.review{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;text-align:start}
+.review li{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 10px}
+.review .k{font-family:"Noto Serif TC",serif;font-weight:900;font-size:20px;display:block}
+.review .j{font-size:14px;font-weight:700}
+.review li.x{border-color:var(--ng)}.review li.x .j::before{content:"✕ ";color:var(--ng)}
+.review li.o .j::before{content:"○ ";color:var(--ok)}
+.foot{color:var(--mute);font-size:13px;text-align:center;margin-top:28px}
+.pop{animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.92);opacity:.3}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.prog i{transition:none}}
+@media(max-width:480px){.choices button{font-size:15px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>漢字で<span>ポケモン</span>当てクイズ</h1>
+    <p class="sub">中国語名から元の日本名を当てよう</p>
+  </header>
+
+  <div class="bar" role="group" aria-label="設定">
+    <div class="seg" id="scriptSeg"><button data-v="t" aria-pressed="true">繁体字</button><button data-v="s" aria-pressed="false">簡体字</button></div>
+    <select id="gen" aria-label="世代">
+      <option value="0">全世代</option>
+      <option value="1">第1世代</option><option value="2">第2世代</option><option value="3">第3世代</option>
+      <option value="4">第4世代</option><option value="5">第5世代</option><option value="6">第6世代</option>
+      <option value="7">第7世代</option><option value="8">第8世代</option><option value="9">第9世代</option>
+    </select>
+    <select id="count" aria-label="問題数">
+      <option value="10">10問</option><option value="20">20問</option><option value="50">50問</option><option value="999">全問</option>
+    </select>
+    <button class="btn" id="restart" style="min-height:44px;font-size:14px">やり直す</button>
+  </div>
+
+  <main id="game"></main>
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+{
+// 世代|日本名|繁体字|簡体字(繁体字と同じなら省略)
+const RAW=`1|フシギダネ|妙蛙種子|妙蛙种子
+1|フシギソウ|妙蛙草
+1|フシギバナ|妙蛙花
+1|ヒトカゲ|小火龍|小火龙
+1|リザード|火恐龍|火恐龙
+1|リザードン|噴火龍|喷火龙
+1|ゼニガメ|傑尼龜|杰尼龟
+1|カメール|卡咪龜|卡咪龟
+1|カメックス|水箭龜|水箭龟
+1|キャタピー|綠毛蟲|绿毛虫
+1|トランセル|鐵甲蛹|铁甲蛹
+1|バタフリー|巴大蝶
+1|ポッポ|波波
+1|コラッタ|小拉達|小拉达
+1|オニスズメ|烈雀
+1|アーボ|阿柏蛇
+1|ピカチュウ|皮卡丘
+1|ライチュウ|雷丘
+1|サンド|穿山鼠
+1|ピッピ|皮皮
+1|ロコン|六尾
+1|キュウコン|九尾
+1|プリン|胖丁
+1|ズバット|超音蝠
+1|パラス|派拉斯
+1|ディグダ|地鼠
+1|ダグトリオ|三地鼠
+1|ニャース|喵喵
+1|コダック|可達鴨|可达鸭
+1|ゴルダック|哥達鴨|哥达鸭
+1|マンキー|猴怪
+1|ガーディ|卡蒂狗
+1|ウインディ|風速狗|风速狗
+1|ニョロモ|蚊香蝌蚪
+1|ケーシィ|凱西|凯西
+1|ユンゲラー|勇基拉
+1|フーディン|胡地
+1|ワンリキー|腕力
+1|カイリキー|怪力
+1|イシツブテ|小拳石
+1|ポニータ|小火馬|小火马
+1|ヤドン|呆呆獸|呆呆兽
+1|コイル|小磁怪
+1|カモネギ|大蔥鴨|大葱鸭
+1|ドードー|嘟嘟
+1|パウワウ|小海獅|小海狮
+1|ベトベター|臭泥
+1|シェルダー|大舌貝|大舌贝
+1|ゴース|鬼斯
+1|ゴースト|鬼斯通
+1|ゲンガー|耿鬼
+1|イワーク|大岩蛇
+1|スリープ|催眠貘
+1|タマタマ|蛋蛋
+1|ナッシー|椰蛋樹|椰蛋树
+1|カラカラ|卡拉卡拉
+1|ラッキー|吉利蛋
+1|モンジャラ|蔓藤怪
+1|ガルーラ|袋獸|袋兽
+1|タッツー|墨海馬|墨海马
+1|トサキント|角金魚|角金鱼
+1|ヒトデマン|海星星
+1|スターミー|寶石海星|宝石海星
+1|バリヤード|魔牆人偶|魔墙人偶
+1|ストライク|飛天螳螂|飞天螳螂
+1|ルージュラ|迷唇姐
+1|エレブー|電擊獸|电击兽
+1|ブーバー|鴨嘴火獸|鸭嘴火兽
+1|カイロス|凱羅斯|凯罗斯
+1|ケンタロス|肯泰羅|肯泰罗
+1|コイキング|鯉魚王|鲤鱼王
+1|ギャラドス|暴鯉龍|暴鲤龙
+1|ラプラス|拉普拉斯
+1|メタモン|百變怪|百变怪
+1|イーブイ|伊布
+1|シャワーズ|水伊布
+1|サンダース|雷伊布
+1|ブースター|火伊布
+1|ポリゴン|多邊獸|多边兽
+1|オムナイト|菊石獸|菊石兽
+1|プテラ|化石翼龍|化石翼龙
+1|カビゴン|卡比獸|卡比兽
+1|フリーザー|急凍鳥|急冻鸟
+1|サンダー|閃電鳥|闪电鸟
+1|ファイヤー|火焰鳥|火焰鸟
+1|ミニリュウ|迷你龍|迷你龙
+1|ハクリュー|哈克龍|哈克龙
+1|カイリュー|快龍|快龙
+1|ミュウツー|超夢|超梦
+1|ミュウ|夢幻|梦幻
+2|チコリータ|菊草葉|菊草叶
+2|ヒノアラシ|火球鼠
+2|ワニノコ|小鋸鱷|小锯鳄
+2|ホーホー|咕咕
+2|ピチュー|皮丘
+2|トゲピー|波克比
+2|メリープ|咩利羊
+2|マリル|瑪力露|玛力露
+2|ウソッキー|樹才怪|树才怪
+2|ウパー|烏波|乌波
+2|ヌオー|沼王
+2|エーフィ|太陽伊布|太阳伊布
+2|ブラッキー|月亮伊布
+2|ヤドキング|呆呆王
+2|ムウマ|夢妖|梦妖
+2|ソーナンス|果然翁
+2|ハッサム|巨鉗螳螂|巨钳螳螂
+2|ヘラクロス|赫拉克羅斯|赫拉克罗斯
+2|ニューラ|狃拉
+2|デリバード|信使鳥|信使鸟
+2|ドンファン|頓甲|顿甲
+2|ライコウ|雷公
+2|エンテイ|炎帝
+2|スイクン|水君
+2|ヨーギラス|幼基拉斯
+2|バンギラス|班基拉斯
+2|ルギア|洛奇亞|洛奇亚
+2|ホウオウ|鳳王|凤王
+2|セレビィ|時拉比|时拉比
+3|キモリ|木守宮|木守宫
+3|アチャモ|火稚雞|火稚鸡
+3|ミズゴロウ|水躍魚|水跃鱼
+3|ジュカイン|蜥蜴王
+3|バシャーモ|火焰雞|火焰鸡
+3|ラグラージ|巨沼怪
+3|ラルトス|拉魯拉絲|拉鲁拉丝
+3|キルリア|奇魯莉安|奇鲁莉安
+3|サーナイト|沙奈朵
+3|ナマケロ|懶人獺|懒人獭
+3|ケッキング|請假王|请假王
+3|ヌケニン|脫殼忍者|脱壳忍者
+3|エネコ|向尾喵
+3|ヤミラミ|勾魂眼
+3|クチート|大嘴娃
+3|ボスゴドラ|波士可多拉
+3|チャーレム|恰雷姆
+3|ルリリ|露力麗|露力丽
+3|ホエルオー|吼鯨王|吼鲸王
+3|チルット|青綿鳥|青绵鸟
+3|チルタリス|七夕青鳥|七夕青鸟
+3|ヒンバス|醜醜魚|丑丑鱼
+3|ミロカロス|美納斯|美纳斯
+3|アブソル|阿勃梭魯|阿勃梭鲁
+3|ソーナノ|小果然
+3|ユキワラシ|雪童子
+3|トロピウス|熱帶龍|热带龙
+3|ジーランス|古空棘魚|古空棘鱼
+3|タツベイ|寶貝龍|宝贝龙
+3|ボーマンダ|暴飛龍|暴飞龙
+3|メタグロス|巨金怪
+3|カイオーガ|蓋歐卡|盖欧卡
+3|グラードン|固拉多
+3|レックウザ|烈空坐
+3|ジラーチ|基拉祈
+3|デオキシス|代歐奇希斯|代欧奇希斯
+4|ナエトル|草苗龜|草苗龟
+4|ドダイトス|土台龜|土台龟
+4|ヒコザル|小火焰猴
+4|ゴウカザル|烈焰猴
+4|ポッチャマ|波加曼
+4|エンペルト|帝王拿波
+4|ムックル|姆克兒|姆克儿
+4|ビッパ|大牙狸
+4|コリンク|小貓怪|小猫怪
+4|レントラー|倫琴貓|伦琴猫
+4|ズガイドス|頭蓋龍|头盖龙
+4|ラムパルド|戰槌龍|战槌龙
+4|フワンテ|飄飄球|飘飘球
+4|ミミロル|卷卷耳
+4|ミミロップ|長耳兔|长耳兔
+4|フカマル|圓陸鯊|圆陆鲨
+4|ガブリアス|烈咬陸鯊|烈咬陆鲨
+4|リオル|利歐路|利欧路
+4|ルカリオ|路卡利歐|路卡利欧
+4|ドクロッグ|毒骷蛙
+4|マニューラ|瑪狃拉|玛狃拉
+4|トゲキッス|波克基斯
+4|リーフィア|葉伊布|叶伊布
+4|グレイシア|冰伊布
+4|ユキメノコ|雪妖女
+4|ロトム|洛托姆
+4|ディアルガ|帝牙盧卡|帝牙卢卡
+4|パルキア|帕路奇亞|帕路奇亚
+4|ギラティナ|騎拉帝納|骑拉帝纳
+4|マナフィ|瑪納霏|玛纳霏
+4|ダークライ|達克萊伊|达克莱伊
+4|アルセウス|阿爾宙斯|阿尔宙斯
+5|ビクティニ|比克提尼
+5|ツタージャ|藤藤蛇
+5|ジャローダ|君主蛇
+5|ポカブ|暖暖豬|暖暖猪
+5|エンブオー|炎武王
+5|ミジュマル|水水獺|水水獭
+5|ダイケンキ|大劍鬼|大剑鬼
+5|ムンナ|食夢夢|食梦梦
+5|モグリュー|螺釘地鼠|螺钉地鼠
+5|ドリュウズ|龍頭地鼠|龙头地鼠
+5|ヤブクロン|破破袋
+5|ダストダス|灰塵山|灰尘山
+5|ゾロア|索羅亞|索罗亚
+5|ゾロアーク|索羅亞克|索罗亚克
+5|チラーミィ|泡沫栗鼠
+5|ゴチム|哥德寶寶|哥德宝宝
+5|コアルヒー|鴨寶寶|鸭宝宝
+5|シキジカ|四季鹿
+5|メブキジカ|萌芽鹿
+5|ズルッグ|滑滑小子
+5|デスマス|哭哭面具
+5|ダルマッカ|火紅不倒翁|火红不倒翁
+5|ヒヒダルマ|達摩狒狒|达摩狒狒
+5|バチュル|電電蟲|电电虫
+5|テッシード|種子鐵球|种子铁球
+5|ギアル|齒輪兒|齿轮儿
+5|ヒトモシ|燭光靈|烛光灵
+5|シャンデラ|水晶燈火靈|水晶灯火灵
+5|キバゴ|牙牙
+5|オノノクス|雙斧戰龍|双斧战龙
+5|バッフロン|爆炸頭水牛|爆炸头水牛
+5|ワシボン|毛頭小鷹|毛头小鹰
+5|アイアント|鐵蟻|铁蚁
+5|モノズ|單首龍|单首龙
+5|サザンドラ|三首惡龍|三首恶龙
+5|ウルガモス|火神蛾
+5|レシラム|萊希拉姆|莱希拉姆
+5|ゼクロム|捷克羅姆|捷克罗姆
+5|キュレム|酋雷姆
+6|ハリマロン|哈力栗
+6|ブリガロン|布里卡隆
+6|フォッコ|火狐狸
+6|マフォクシー|妖火紅狐|妖火红狐
+6|ケロマツ|呱呱泡蛙
+6|ゲッコウガ|甲賀忍蛙|甲贺忍蛙
+6|ホルビー|掘掘兔
+6|ヤヤコマ|小箭雀
+6|ファイアロー|烈箭鷹|烈箭鹰
+6|ヤンチャム|頑皮熊貓|顽皮熊猫
+6|ゴロンダ|流氓熊貓|流氓熊猫
+6|トリミアン|多麗米亞|多丽米亚
+6|ニャスパー|妙喵
+6|ヒトツキ|獨劍鞘|独剑鞘
+6|ギルガルド|堅盾劍怪|坚盾剑怪
+6|ルチャブル|摔角鷹人|摔角鹰人
+6|デデンネ|咚咚鼠
+6|チゴラス|寶寶暴龍|宝宝暴龙
+6|ガチゴラス|怪顎龍|怪颚龙
+6|アマルス|冰雪龍|冰雪龙
+6|アマルルガ|冰雪巨龍|冰雪巨龙
+6|ニンフィア|仙子伊布
+6|ヌメラ|黏黏寶|黏黏宝
+6|ヌメルゴン|黏美龍|黏美龙
+6|クレッフィ|鑰圈兒|钥圈儿
+6|オーロット|朽木妖
+6|バケッチャ|南瓜精
+6|オンバット|嗡蝠
+6|ゼルネアス|哲爾尼亞斯|哲尔尼亚斯
+6|イベルタル|伊裴爾塔爾|伊裴尔塔尔
+6|ジガルデ|基格爾德|基格尔德
+6|ディアンシー|蒂安希
+7|モクロー|木木梟|木木枭
+7|ジュナイパー|狙射樹梟|狙射树枭
+7|ニャビー|火斑喵
+7|ガオガエン|熾焰咆哮虎|炽焰咆哮虎
+7|アシマリ|球球海獅|球球海狮
+7|アシレーヌ|西獅海壬|西狮海壬
+7|ツツケラ|小篤兒|小笃儿
+7|ドデカバシ|銃嘴大鳥|铳嘴大鸟
+7|アゴジムシ|強顎雞母蟲|强颚鸡母虫
+7|デンヂムシ|蟲電寶|虫电宝
+7|クワガノン|鍬農炮蟲|锹农炮虫
+7|イワンコ|岩狗狗
+7|ルガルガン|鬃岩狼人
+7|ヨワシ|弱丁魚|弱丁鱼
+7|ヒドイデ|好壞星|好坏星
+7|ドヒドイデ|超壞星|超坏星
+7|ヌイコグマ|童偶熊
+7|キテルグマ|穿著熊|穿着熊
+7|ナマコブシ|拳海參|拳海参
+7|トゲデマル|托戈德瑪爾|托戈德玛尔
+7|ミミッキュ|謎擬Ｑ|谜拟Ｑ
+7|ジャラコ|心鱗寶|心鳞宝
+7|ジャラランガ|杖尾鱗甲龍|杖尾鳞甲龙
+7|カプ・コケコ|卡璞・鳴鳴|卡璞・鸣鸣
+7|コスモッグ|科斯莫古
+7|ソルガレオ|索爾迦雷歐|索尔迦雷欧
+7|ルナアーラ|露奈雅拉
+7|ネクロズマ|奈克洛茲瑪|奈克洛兹玛
+7|マーシャドー|瑪夏多|玛夏多
+7|メルタン|美錄坦|美录坦
+7|メルメタル|美錄梅塔|美录梅塔
+8|サルノリ|敲音猴
+8|ゴリランダー|轟擂金剛猩|轰擂金刚猩
+8|ヒバニー|炎兔兒|炎兔儿
+8|エースバーン|閃焰王牌|闪焰王牌
+8|メッソン|淚眼蜥|泪眼蜥
+8|インテレオン|千面避役
+8|ワンパチ|來電汪|来电汪
+8|ウールー|毛辮羊|毛辫羊
+8|カジリガメ|暴噬龜|暴噬龟
+8|タンドン|小炭仔
+8|セキタンザン|巨炭山
+8|ストリンダー|顫弦蠑螈|颤弦蝾螈
+8|ヤバチャ|來悲茶|来悲茶
+8|ミブリム|迷布莉姆
+8|ブリムオン|布莉姆溫|布莉姆温
+8|マホミル|小仙奶
+8|マホイップ|霜奶仙
+8|イエッサン|愛管侍|爱管侍
+8|モルペコ|莫魯貝可|莫鲁贝可
+8|ダイオウドウ|大王銅象|大王铜象
+8|ドラメシヤ|多龍梅西亞|多龙梅西亚
+8|ドラパルト|多龍巴魯托|多龙巴鲁托
+8|ザシアン|蒼響|苍响
+8|ザマゼンタ|藏瑪然特|藏玛然特
+8|ムゲンダイナ|無極汰那|无极汰那
+8|ダクマ|熊徒弟
+8|ウーラオス|武道熊師|武道熊师
+8|バドレックス|蕾冠王
+9|ニャオハ|新葉喵|新叶喵
+9|マスカーニャ|魔幻假面喵
+9|ホゲータ|呆火鱷|呆火鳄
+9|ラウドボーン|骨紋巨聲鱷|骨纹巨声鳄
+9|クワッス|潤水鴨|润水鸭
+9|ウェーニバル|狂歡浪舞鴨|狂欢浪舞鸭
+9|グルトン|愛吃豚|爱吃豚
+9|パモ|布撥|布拨
+9|カルボウ|炭小侍
+9|グレンアルマ|紅蓮鎧騎|红莲铠骑
+9|ソウブレイズ|蒼炎刃鬼|苍炎刃鬼
+9|ミニーブ|迷你芙
+9|ナミイルカ|波普海豚
+9|イルカマン|海豚俠|海豚侠
+9|ボチ|墓仔狗
+9|ハカドッグ|墓揚犬|墓扬犬
+9|キラーメ|晶光芽
+9|ノノクラゲ|原野水母
+9|ウミディグダ|海地鼠
+9|シャリタツ|米立龍|米立龙
+9|ヘイラッシャ|吃吼霸
+9|ドオー|土王
+9|コレクレー|索財靈|索财灵
+9|サーフゴー|賽富豪|赛富豪
+9|コライドン|故勒頓|故勒顿
+9|ミライドン|密勒頓|密勒顿
+9|オーガポン|厄鬼椪
+9|テラパゴス|太樂巴戈斯|太乐巴戈斯`;
+const DEX=RAW.trim().split('\n').map(l=>{const[g,j,t,s]=l.split('|');return{g:+g,j,t,s:s||t}});
+
+const $=id=>document.getElementById(id);
+const game=$('game');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const r=Math.random()*(i+1)|0;[a[i],a[r]]=[a[r],a[i]]}return a};
+const norm=s=>s.normalize('NFKC').replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・･.\-‐]/g,'').replace(/[〜~]/g,'ー');
+
+let st={script:'t',gen:0,count:10};
+try{Object.assign(st,JSON.parse(localStorage.getItem('pkq-set')||'{}'))}catch(e){}
+st.mode='type';
+let q=[],i=0,score=0,streak=0,best=0,log=[],hintLv=0,locked=false;
+
+function save(){try{localStorage.setItem('pkq-set',JSON.stringify(st))}catch(e){}}
+function bestKey(){return 'pkq-best-'+st.mode+'-'+st.gen+'-'+st.count}
+function syncUI(){
+  for(const b of $('scriptSeg').children)b.setAttribute('aria-pressed',b.dataset.v===st.script);
+  $('gen').value=st.gen;$('count').value=st.count;
+}
+function pool(){return st.gen?DEX.filter(p=>p.g===st.gen):DEX}
+function start(){
+  const p=pool();q=shuffle(p).slice(0,Math.min(st.count,p.length));
+  i=0;score=0;streak=0;best=0;log=[];render();
+  $('foot').textContent=`収録 ${DEX.length} 匹（この条件で ${p.length} 匹）．中国語名は公式の繁体字・簡体字表記です．`;
+}
+function kanjiSize(n){return n<=2?'clamp(84px,24vw,150px)':n<=3?'clamp(72px,20vw,130px)':n<=4?'clamp(58px,16vw,110px)':'clamp(42px,12vw,84px)'}
+function render(){
+  locked=false;hintLv=0;
+  if(i>=q.length)return result();
+  const p=q[i],name=st.script==='t'?p.t:p.s;
+  let body='';
+  if(st.mode==='choice'){
+    const same=pool().length>=4?pool():DEX;
+    const others=shuffle(same.filter(x=>x.j!==p.j)).slice(0,3);
+    const opts=shuffle([p,...others]);
+    body=`<div class="choices">${opts.map(o=>`<button data-j="${esc(o.j)}">${esc(o.j)}</button>`).join('')}</div>`;
+  }else{
+    body=`<form class="typed" id="tf" autocomplete="off"><input id="ans" placeholder="カタカナ／ひらがなで入力" aria-label="答え" enterkeyhint="done"><button class="btn primary" type="submit">答える</button></form>`;
+  }
+  game.innerHTML=`
+    <div class="status"><span>第 ${i+1} 問 ／ ${q.length}</span><span>正解 ${score}　連続 ${streak}</span></div>
+    <div class="prog"><i style="width:${i/q.length*100}%"></i></div>
+    <div class="sign pop"><div class="in"><div class="kanji ${st.script==='s'?'sc':''}" style="font-size:${kanjiSize([...name].length)}">${esc(name)}</div><span class="tag">${st.script==='t'?'繁體中文':'简体中文'}</span></div></div>
+    <p class="hint" id="hint">${st.script==='t'?'簡体字':'繁体字'}：<b>${esc(st.script==='t'?p.s:p.t)}</b></p>
+    ${body}
+    <p class="fb" id="fb" aria-live="polite"></p>
+    <div class="row"><button class="btn" id="hintBtn">ヒント</button><button class="btn" id="skipBtn">わからない</button></div>`;
+  if(st.mode==='choice'){
+    game.querySelectorAll('.choices button').forEach(b=>b.onclick=()=>answer(b.dataset.j,b));
+  }else{
+    $('tf').onsubmit=e=>{e.preventDefault();const v=$('ans').value.trim();if(v)answer(v)};
+    $('ans').focus({preventScroll:true});
+  }
+  $('hintBtn').onclick=hint;$('skipBtn').onclick=()=>answer(null);
+}
+function hint(){
+  if(locked)return;const p=q[i],h=$('hint');hintLv++;
+  const len=[...p.j].length;
+  if(hintLv===1)h.innerHTML=`第${p.g}世代のポケモン・<b>${len}文字</b>`;
+  else if(hintLv===2)h.innerHTML=`第${p.g}世代・${len}文字・頭文字は「<b>${esc([...p.j][0])}</b>」`;
+  else{h.innerHTML=`<b>${esc([...p.j].map((c,k)=>k<2?c:'○').join(''))}</b>`;$('hintBtn').disabled=true}
+}
+function answer(v,btn){
+  if(locked)return;locked=true;
+  const p=q[i],ok=v!==null&&norm(v)===norm(p.j);
+  if(ok){score++;streak++;best=Math.max(best,streak)}else streak=0;
+  log.push({p,ok});
+  const fb=$('fb');
+  fb.className='fb '+(ok?'ok':'ng');
+  fb.innerHTML=ok?`正解！ ${esc(p.j)}`:`正解は「${esc(p.j)}」`;
+  if(st.mode==='choice'){
+    game.querySelectorAll('.choices button').forEach(b=>{b.disabled=true;if(b.dataset.j===p.j)b.classList.add('ok');else if(b===btn)b.classList.add('ng')});
+  }else{$('ans').disabled=true;game.querySelector('#tf button').disabled=true}
+  const row=game.querySelector('.row');
+  row.innerHTML=`<button class="btn primary" id="next">${i+1<q.length?'次へ →':'結果を見る'}</button>`;
+  const n=$('next');n.onclick=()=>{i++;render()};n.focus({preventScroll:true});
+}
+function result(){
+  const pct=Math.round(score/q.length*100);
+  let prev=0;try{prev=+localStorage.getItem(bestKey())||0}catch(e){}
+  const rec=score>prev;if(rec)try{localStorage.setItem(bestKey(),score)}catch(e){}
+  const msg=pct===100?'完璧！漢字マスター':pct>=80?'すばらしい！':pct>=50?'なかなかの腕前':'中国語名は奥が深い…';
+  const nm=x=>st.script==='t'?x.t:x.s;
+  game.innerHTML=`<div class="result pop">
+    <p style="margin:0;font-weight:800">${msg}</p>
+    <div class="big">${score}<span style="font-size:.4em"> / ${q.length}</span></div>
+    <p style="margin:0;color:var(--mute);font-weight:700">正答率 ${pct}%　最高連続 ${best}　${rec?'自己ベスト更新！':prev?`この条件のベスト ${prev}`:''}</p>
+    <div class="row"><button class="btn primary" id="again">もう一回</button>${log.some(l=>!l.ok)?'<button class="btn" id="retry">間違えた問題だけ</button>':''}</div>
+    <ul class="review">${log.map(l=>`<li class="${l.ok?'o':'x'}"><span class="k">${esc(nm(l.p))}</span><span class="j">${esc(l.p.j)}</span></li>`).join('')}</ul>
+  </div>`;
+  $('again').onclick=start;
+  const r=$('retry');if(r)r.onclick=()=>{q=shuffle(log.filter(l=>!l.ok).map(l=>l.p));i=0;score=0;streak=0;best=0;log=[];render()};
+}
+$('scriptSeg').onclick=e=>{const v=e.target.dataset.v;if(v){st.script=v;save();syncUI();if(i<q.length&&!locked)render();else if(i>=q.length)result()}};
+$('gen').onchange=e=>{st.gen=+e.target.value;save();start()};
+$('count').onchange=e=>{st.count=+e.target.value;save();start()};
+$('restart').onclick=start;
+document.addEventListener('keydown',e=>{
+  if(st.mode!=='choice'||e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  const k='1234'.indexOf(e.key);
+  if(k>=0&&!locked){const b=game.querySelectorAll('.choices button')[k];if(b)b.click()}
+  else if(e.key==='Enter'&&locked&&!e.target.closest('button')){const n=$('next');if(n)n.click()}
+});
+syncUI();start();
+}
+</script>
+</body>
+</html>
